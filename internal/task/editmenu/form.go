@@ -16,9 +16,7 @@ const (
 	focusIdxDate
 	focusIdxMax
 
-	// Padding to indent the datepicker calendar within the form.
-	formCalendarPadding = 10
-
+	// defaultTextInputWidth is the width assigned to title and description text inputs.
 	defaultTextInputWidth = 120
 )
 
@@ -146,11 +144,9 @@ func (f Form) View() string {
 	f.Desc.TextStyle = f.styles.Normal
 	f.Desc.PromptStyle = f.styles.Normal
 
-	// Base calendar style: keep a fixed left padding so the calendar
-	// is horizontally aligned regardless of focus state.
+	// Base calendar style: use dynamic centering
 	calendarStyle := lipgloss.NewStyle().
-		AlignHorizontal(lipgloss.Center).
-		PaddingLeft(formCalendarPadding)
+		AlignHorizontal(lipgloss.Center)
 
 	switch f.focusIdx {
 	case focusIdxTitle:
