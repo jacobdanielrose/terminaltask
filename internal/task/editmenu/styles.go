@@ -2,44 +2,47 @@ package editmenu
 
 import "github.com/charmbracelet/lipgloss"
 
+// Color palette for the edit menu.
+var (
+	colorText        = lipgloss.AdaptiveColor{Light: "#1a1a1a", Dark: "#dddddd"}
+	colorAccent      = lipgloss.AdaptiveColor{Light: "#F793FF", Dark: "#AD58B4"}
+	colorTitleBG     = lipgloss.Color("62")
+	colorTitleFG     = lipgloss.Color("230")
+	colorStatusError = lipgloss.AdaptiveColor{Light: "#FF0000", Dark: "#FF5555"}
+	colorNormalAccent = lipgloss.AdaptiveColor{Light: "#cccccc", Dark: "#555555"}
+)
+
 // Styles defines the visual configuration for the edit menu,
-// including title bar, help text, focused and normal field styles,
-// and status message styling.
+// including title bar, help text, field styles, and status messages.
 type Styles struct {
-	TitleBar lipgloss.Style
-	Title    lipgloss.Style
-
-	HelpStyle lipgloss.Style
-
-	Focused lipgloss.Style
-	Blurred lipgloss.Style
-	Normal  lipgloss.Style
-
+	TitleBar      lipgloss.Style
+	Title         lipgloss.Style
+	HelpStyle     lipgloss.Style
+	FieldFocused  lipgloss.Style
+	FieldNormal   lipgloss.Style
 	StatusMessage lipgloss.Style
 }
 
 // DefaultStyles returns the default Styles used by the edit menu.
-func DefaultStyles() (s Styles) {
-	s.TitleBar = lipgloss.NewStyle().Padding(0, 0, 1, 2) //nolint:mnd
-
-	s.Title = lipgloss.NewStyle().
-		Background(lipgloss.Color("62")).
-		Foreground(lipgloss.Color("230")).
-		Padding(0, 1)
-
-	s.HelpStyle = lipgloss.NewStyle().Padding(1, 0, 0, 2) //nolint:mnd
-
-	s.Focused = lipgloss.NewStyle().
-		Border(lipgloss.NormalBorder(), false, false, false, true).
-		BorderForeground(lipgloss.AdaptiveColor{Light: "#F793FF", Dark: "#AD58B4"}).
-		Foreground(lipgloss.AdaptiveColor{Light: "#F793FF", Dark: "#AD58B4"}).
-		Padding(0, 1, 0, 1).MarginRight(0)
-	s.Normal = lipgloss.NewStyle().
-		Foreground(lipgloss.AdaptiveColor{Light: "#1a1a1a", Dark: "#dddddd"}).
-		Padding(0, 1, 0, 1)
-
-	s.StatusMessage = lipgloss.NewStyle().
-		Foreground(lipgloss.AdaptiveColor{Light: "#FF0000", Dark: "#FF5555"})
-
-	return s
+func DefaultStyles() Styles {
+	return Styles{
+		TitleBar: lipgloss.NewStyle().Padding(0, 0, 1, 2),
+		Title: lipgloss.NewStyle().
+			Background(colorTitleBG).
+			Foreground(colorTitleFG).
+			Padding(0, 1),
+		HelpStyle: lipgloss.NewStyle().Padding(1, 0, 0, 2),
+		FieldFocused: lipgloss.NewStyle().
+			Border(lipgloss.NormalBorder()).
+			BorderForeground(colorAccent).
+			Foreground(colorAccent).
+			Padding(0, 1, 0, 1),
+		FieldNormal: lipgloss.NewStyle().
+			Border(lipgloss.NormalBorder()).
+			BorderForeground(colorNormalAccent).
+			Foreground(colorText).
+			Padding(0, 1, 0, 1),
+		StatusMessage: lipgloss.NewStyle().
+			Foreground(colorStatusError),
+	}
 }

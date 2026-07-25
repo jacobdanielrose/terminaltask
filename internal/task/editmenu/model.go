@@ -13,7 +13,7 @@ const (
 	defaultTitlePlaceholder = "Title"
 
 	defaultDescPrompt      = "Description: "
-	defaultDescPlaceholder = "Description"
+	defaultDescPlaceholder = "Type your description here"
 
 	defaultWindowTitle = "Editing..."
 
@@ -110,7 +110,7 @@ func NewWithSizeAndStyles(
 		IsNew: isNew,
 
 		// User-editable fields
-		form: NewForm(title, description, duedate, done, keymap, formStyles),
+		form: NewForm(title, description, duedate, done, keymap, formStyles, width),
 
 		// Layout / dimensions
 		width:  width,
@@ -135,6 +135,7 @@ func (m Model) SetSize(width int, height int) Model {
 	m.width = width
 	m.help.Width = width
 	m.height = height
+	m.form = m.form.SetWidth(width)
 	return m
 }
 
