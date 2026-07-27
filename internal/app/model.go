@@ -8,7 +8,6 @@ import (
 
 	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/jacobdanielrose/terminaltask/internal/config"
 	taskservice "github.com/jacobdanielrose/terminaltask/internal/service"
 	task "github.com/jacobdanielrose/terminaltask/internal/task"
@@ -25,72 +24,6 @@ const (
 const (
 	listModelTitle = "Terminal Task"
 )
-
-// statusMessageStyles groups the global styles used for rendering
-// success and error status messages throughout the application.
-type statusMessageStyles struct {
-	SuccessStyle lipgloss.Style
-	ErrorStyle   lipgloss.Style
-}
-
-// ListStyles contains styles for the task list view, including the
-// list title styling applied at the top of the list component.
-type ListStyles struct {
-	Title lipgloss.Style
-}
-
-// AppStyles is the top-level style graph for the application. It
-// centralizes all styling concerns so that the model, update, and view
-// logic can share a consistent visual configuration.
-type AppStyles struct {
-	// Frame is the global application frame (padding/margins) applied
-	// around both the list view and the editmenu view.
-	Frame lipgloss.Style
-
-	// Status contains global success/error status styles shared by
-	// all views (list, edit menu, etc.).
-	Status statusMessageStyles
-
-	// List contains styles specific to the list component.
-	List ListStyles
-
-	// EditMenu contains styles for the edit menu container.
-	EditMenu editmenu.Styles
-
-	// Form contains styles for the inner edit form.
-	Form editmenu.Styles
-}
-
-// newAppStyles constructs the top-level styles for the app.
-func newAppStyles() AppStyles {
-	listTitle := lipgloss.NewStyle().
-		Foreground(lipgloss.Color("#FFFDF5")).
-		Background(lipgloss.Color("#25A065")).
-		Padding(0, 1)
-
-	status := statusMessageStyles{
-		SuccessStyle: lipgloss.NewStyle().
-			Foreground(lipgloss.AdaptiveColor{Light: "#04B575", Dark: "#04B575"}),
-		ErrorStyle: lipgloss.NewStyle().
-			Foreground(lipgloss.AdaptiveColor{Light: "#FF0000", Dark: "#FF0000"}),
-	}
-
-	editMenuStyles := editmenu.DefaultStyles()
-	formStyles := editmenu.DefaultStyles()
-
-	// Use global status styles for the edit menu status message.
-	editMenuStyles.StatusMessage = status.SuccessStyle
-
-	return AppStyles{
-		Frame:  lipgloss.NewStyle().Padding(1, 2),
-		Status: status,
-		List: ListStyles{
-			Title: listTitle,
-		},
-		EditMenu: editMenuStyles,
-		Form:     formStyles,
-	}
-}
 
 // Model is the root Bubble Tea Model for terminaltask. It coordinates
 // the task list, edit menu, current application state, styles, and
@@ -121,11 +54,11 @@ type Model struct {
 // menu sub-models and returns a Bubble Tea model ready for use in a
 // tea.Program.
 func NewModel(cfg config.Config, service taskservice.Service) tea.Model {
-	appStyles := newAppStyles()
+	appStyles := DefaultAppStyles()
 
 	delegate := task.NewTaskDelegate()
 	listModel := list.New(nil, delegate, 0, 0)
-	editmenuModel := editmenu.NewWithStyles(task.Task{}, appStyles.EditMenu, appStyles.Form)
+	editmenuModel := editmenu.NewWithStyles(task.Task{}, appStyles.EditMenu, appStyles.EditMenu)
 
 	listModel = configureListModel(listModel, appStyles.List)
 

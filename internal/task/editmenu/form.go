@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/charmbracelet/bubbles/key"
+	"github.com/charmbracelet/bubbles/textarea"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -16,20 +17,26 @@ const (
 	focusIdxDate
 	focusIdxMax
 
-	// Padding to indent the datepicker calendar within the form.
-	formCalendarPadding = 10
+	// defaultTextInputWidth is the width assigned to the title text input.
+	defaultTextInputWidth = 40
 
-	defaultTextInputWidth = 120
+	// defaultTextareaHeight is the number of visible rows for the description textarea.
+	defaultTextareaHeight = 3
+
+	// minWidthForSideBySide is the minimum form width before the calendar
+	// drops below the text fields instead of beside them.
+	minWidthForSideBySide = 80
 )
 
 // Form is a Bubble Tea sub-model that encapsulates the editable task
 type Form struct {
 	Title    textinput.Model
-	Desc     textinput.Model
+	Desc     textarea.Model
 	Date     datepicker.Model
 	Done     bool
 	focusIdx int
 	keymap   *EditTaskKeyMap
+	width    int
 
 	styles Styles
 }
@@ -42,6 +49,7 @@ func NewForm(
 	done bool,
 	keymap *EditTaskKeyMap,
 	styles Styles,
+	width int,
 ) Form {
 	// Default due date to "now" if zero so the datepicker has a sensible value.
 	if dueDate.IsZero() {
@@ -52,13 +60,21 @@ func NewForm(
 
 	return Form{
 		Title:    newTitleInput(title),
-		Desc:     newDescInput(desc),
+		Desc:     newDescTextarea(desc),
 		Date:     dp,
 		Done:     done,
 		focusIdx: focusIdxTitle,
 		keymap:   keymap,
+		width:    width,
 		styles:   styles,
 	}
+}
+
+// SetWidth updates the form width for responsive layout.
+func (f Form) SetWidth(w int) Form {
+	f.width = w
+	f.Desc.SetWidth(w)
+	return f
 }
 
 // newTitleInput configures a text input for the title field.
@@ -74,16 +90,21 @@ func newTitleInput(initial string) textinput.Model {
 	return ti
 }
 
-// newDescInput configures a text input for the description field.
-func newDescInput(initial string) textinput.Model {
-	ti := textinput.New()
-	ti.Prompt = defaultDescPrompt
-	ti.PromptStyle.Underline(true)
-	ti.Placeholder = defaultDescPlaceholder
-	ti.SetValue(initial)
-	ti.SetCursor(len(initial))
-	ti.Width = defaultTextInputWidth
-	return ti
+// newDescTextarea configures a multi-line textarea for the description field.
+func newDescTextarea(initial string) textarea.Model {
+	ta := textarea.New()
+	ta.FocusedStyle.Base = lipgloss.NewStyle()
+	ta.BlurredStyle.Base = lipgloss.NewStyle()
+	ta.Prompt = ""
+	ta.Placeholder = defaultDescPlaceholder
+	ta.ShowLineNumbers = false
+	ta.MaxHeight = defaultTextareaHeight
+	ta.CharLimit = 0
+	ta.KeyMap.InsertNewline.SetEnabled(false)
+	ta.SetValue(initial)
+	// Match the textinput's total rendered width: "Title: " (7) + 40 + 1 cursor = 48 cols.
+	ta.SetWidth(defaultTextInputWidth + len(defaultTitlePrompt) + 1)
+	return ta
 }
 
 // Update processes incoming messages for the form, cycling focus on
@@ -141,34 +162,70 @@ func (f Form) setFocus() Form {
 
 // View renders the form
 func (f Form) View() string {
-	f.Title.TextStyle = f.styles.Normal
-	f.Title.PromptStyle = f.styles.Normal
-	f.Desc.TextStyle = f.styles.Normal
-	f.Desc.PromptStyle = f.styles.Normal
+	// Build inline styles for textinput/textarea internals (foreground only).
+	// Container styles (border, padding) are applied via the wrapper
+	// below so we don't get double borders.
+	inlineNormal := lipgloss.NewStyle().Foreground(f.styles.FieldNormal.GetForeground())
+	inlineFocused := lipgloss.NewStyle().Foreground(f.styles.FieldFocused.GetForeground())
 
-	// Base calendar style: keep a fixed left padding so the calendar
-	// is horizontally aligned regardless of focus state.
-	calendarStyle := lipgloss.NewStyle().
-		AlignHorizontal(lipgloss.Center).
-		PaddingLeft(formCalendarPadding)
+	titleContainer := f.styles.FieldNormal
+	descContainer := f.styles.FieldNormal
+	titleInline := inlineNormal
+	descInline := inlineNormal
+
+	// Base calendar style: inherit border + padding from FieldNormal, but keep
+	// its own foreground so calendar text isn't recolored.
+	calendarStyle := f.styles.FieldNormal.
+		Foreground(lipgloss.Color("default")).
+		AlignHorizontal(lipgloss.Center)
 
 	switch f.focusIdx {
 	case focusIdxTitle:
-		f.Title.PromptStyle = f.styles.Focused
+		titleContainer = f.styles.FieldFocused
+		titleInline = inlineFocused
 	case focusIdxDesc:
-		f.Desc.PromptStyle = f.styles.Focused
+		descContainer = f.styles.FieldFocused
+		descInline = inlineFocused
 	case focusIdxDate:
 		calendarStyle = calendarStyle.
-			Border(lipgloss.NormalBorder(), false, false, false, true).
-			BorderForeground(f.styles.Focused.GetForeground())
+			BorderForeground(f.styles.FieldFocused.GetForeground())
 	}
+
+	f.Title.TextStyle = titleInline
+	f.Title.PromptStyle = titleInline
+
+	// Apply textarea styles via its FocusedStyle/BlurredStyle.
+	f.Desc.BlurredStyle.Text = descInline
+	f.Desc.BlurredStyle.Prompt = descInline
+	f.Desc.BlurredStyle.Placeholder = descInline
+	f.Desc.FocusedStyle.Text = descInline
+	f.Desc.FocusedStyle.Prompt = descInline
+	f.Desc.FocusedStyle.Placeholder = descInline
 
 	calendar := calendarStyle.Render(f.Date.View())
 
+	descLabel := descInline.Render(defaultDescPrompt)
+	fields := lipgloss.JoinVertical(
+		lipgloss.Left,
+		titleContainer.Render(f.Title.View()),
+		descContainer.Render(lipgloss.JoinVertical(
+			lipgloss.Left,
+			descLabel,
+			f.Desc.View(),
+		)),
+	)
+
+	if f.width >= minWidthForSideBySide {
+		return lipgloss.JoinHorizontal(
+			lipgloss.Top,
+			fields,
+			calendar,
+		)
+	}
+
 	return lipgloss.JoinVertical(
 		lipgloss.Left,
-		f.Title.View(),
-		f.Desc.View(),
+		fields,
 		calendar,
 	)
 }

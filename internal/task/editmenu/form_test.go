@@ -18,7 +18,7 @@ func TestNewForm_DatepickerRange_ZeroDueDate(t *testing.T) {
 	desc := "test desc"
 	done := false
 
-	form := NewForm(title, desc, zeroDueDate, done, newEditTaskKeyMap(), Styles{})
+	form := NewForm(title, desc, zeroDueDate, done, newEditTaskKeyMap(), Styles{}, 0)
 
 	if isUninitializedDatepicker(form.Date) {
 		t.Fatalf("expected Date to be initialized, got zero-value datepicker.Model")
@@ -54,7 +54,7 @@ func TestNewForm_DatepickerRange_NonZeroDueDate(t *testing.T) {
 	desc := "desc"
 	done := false
 
-	form := NewForm(title, desc, dueDate, done, newEditTaskKeyMap(), Styles{})
+	form := NewForm(title, desc, dueDate, done, newEditTaskKeyMap(), Styles{}, 0)
 
 	if isUninitializedDatepicker(form.Date) {
 		t.Fatalf("expected Date to be initialized, got zero-value datepicker.Model")
@@ -83,7 +83,7 @@ func TestNewForm_DatepickerRange_NonZeroDueDate(t *testing.T) {
 //
 
 func TestNewForm_SetFocus(t *testing.T) {
-	f := NewForm("title", "desc", time.Time{}, false, newEditTaskKeyMap(), Styles{})
+	f := NewForm("title", "desc", time.Time{}, false, newEditTaskKeyMap(), Styles{}, 0)
 	f = f.setFocus()
 
 	if !f.Title.Focused() {
@@ -110,7 +110,7 @@ func TestNewForm_SetFocus(t *testing.T) {
 //
 
 func TestNewForm_Update_FocusCycle(t *testing.T) {
-	f := NewForm("title", "desc", time.Time{}, false, newEditTaskKeyMap(), Styles{})
+	f := NewForm("title", "desc", time.Time{}, false, newEditTaskKeyMap(), Styles{}, 0)
 	msg := tea.KeyMsg{Type: tea.KeyEnter}
 
 	// make sure the index cycles properly
@@ -140,7 +140,7 @@ func TestNewForm_Update_FocusCycle(t *testing.T) {
 //
 
 func TestNewForm_TextInputs(t *testing.T) {
-	f := NewForm("title", "description", time.Time{}, false, newEditTaskKeyMap(), Styles{})
+	f := NewForm("title", "description", time.Time{}, false, newEditTaskKeyMap(), Styles{}, 0)
 
 	if f.Title.Prompt != defaultTitlePrompt {
 		t.Errorf("expected Title.Prompt to be %q, got %q", defaultTitlePrompt, f.Title.Prompt)
@@ -149,8 +149,8 @@ func TestNewForm_TextInputs(t *testing.T) {
 		t.Errorf("expected Title.Placeholder to be %q, got %q", defaultTitlePlaceholder, f.Title.Placeholder)
 	}
 
-	if f.Desc.Prompt != defaultDescPrompt {
-		t.Errorf("expected Desc.Prompt to be %q, got %q", defaultDescPrompt, f.Desc.Prompt)
+	if f.Desc.Prompt != "" {
+		t.Errorf("expected Desc.Prompt to be empty (rendered via container), got %q", f.Desc.Prompt)
 	}
 	if f.Desc.Placeholder != defaultDescPlaceholder {
 		t.Errorf("expected Desc.Placeholder to be %q, got %q", defaultDescPlaceholder, f.Desc.Placeholder)
@@ -167,8 +167,8 @@ func TestNewForm_TextInputs(t *testing.T) {
 	if f.Title.Width != defaultTextInputWidth {
 		t.Errorf("expected Title.Width to be %d, got %d", defaultTextInputWidth, f.Title.Width)
 	}
-	if f.Desc.Width != defaultTextInputWidth {
-		t.Errorf("expected Desc.Width to be %d, got %d", defaultTextInputWidth, f.Desc.Width)
+	if f.Desc.Width() == 0 {
+		t.Errorf("expected Desc.Width to be non-zero, got 0")
 	}
 }
 

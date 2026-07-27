@@ -11,6 +11,17 @@ import (
 )
 
 //
+// Color palette
+//
+
+var (
+	colorTextPrimary   = lipgloss.AdaptiveColor{Light: "#1a1a1a", Dark: "#dddddd"}
+	colorTextSubtle    = lipgloss.AdaptiveColor{Light: "#A49FA5", Dark: "#777777"}
+	colorAccent        = lipgloss.AdaptiveColor{Light: "#F793FF", Dark: "#AD58B4"}
+	colorStatusSuccess = lipgloss.AdaptiveColor{Light: "#04B575", Dark: "#04B575"}
+)
+
+//
 // Constants
 //
 
@@ -71,44 +82,44 @@ func newTaskStyles() Styles {
 	return Styles{
 		Normal: subStyle{
 			Title: lipgloss.NewStyle().
-				Foreground(lipgloss.AdaptiveColor{Light: "#1a1a1a", Dark: "#dddddd"}).
-				Padding(0, 0, 0, 2), //nolint:mnd
+				Foreground(colorTextPrimary).
+				Padding(0, 0, 0, 2),
 			Desc: lipgloss.NewStyle().
-				Foreground(lipgloss.AdaptiveColor{Light: "#A49FA5", Dark: "#777777"}).
+				Foreground(colorTextSubtle).
 				Padding(0, 0, 0, 2),
 			Date: lipgloss.NewStyle().
-				Foreground(lipgloss.AdaptiveColor{Light: "#A49FA5", Dark: "#777777"}).
+				Foreground(colorTextSubtle).
 				Padding(0, 0, 0, 2),
 		},
 		Selected: subStyle{
 			Title: lipgloss.NewStyle().
 				Border(lipgloss.NormalBorder(), false, false, false, true).
-				BorderForeground(lipgloss.AdaptiveColor{Light: "#F793FF", Dark: "#AD58B4"}).
-				Foreground(lipgloss.AdaptiveColor{Light: "#F793FF", Dark: "#AD58B4"}).
-				Padding(0, 0, 0, 2), //nolint:mnd
+				BorderForeground(colorAccent).
+				Foreground(colorAccent).
+				Padding(0, 0, 0, 2),
 			Desc: lipgloss.NewStyle().
 				Border(lipgloss.NormalBorder(), false, false, false, true).
-				BorderForeground(lipgloss.AdaptiveColor{Light: "#F793FF", Dark: "#AD58B4"}).
-				Foreground(lipgloss.AdaptiveColor{Light: "#F793FF", Dark: "#AD58B4"}).
+				BorderForeground(colorAccent).
+				Foreground(colorAccent).
 				Padding(0, 0, 0, 2),
 			Date: lipgloss.NewStyle().
 				Border(lipgloss.NormalBorder(), false, false, false, true).
-				BorderForeground(lipgloss.AdaptiveColor{Light: "#F793FF", Dark: "#AD58B4"}).
-				Foreground(lipgloss.AdaptiveColor{Light: "#F793FF", Dark: "#AD58B4"}).
+				BorderForeground(colorAccent).
+				Foreground(colorAccent).
 				Padding(0, 0, 0, 2),
 		},
 		Dimmed: subStyle{
 			Title: lipgloss.NewStyle().
-				Foreground(lipgloss.AdaptiveColor{Light: "#A49FA5", Dark: "#777777"}).
-				Padding(0, 0, 0, 2), //nolint:mnd
+				Foreground(colorTextSubtle).
+				Padding(0, 0, 0, 2),
 			Desc: lipgloss.NewStyle().
-				Foreground(lipgloss.AdaptiveColor{Light: "#A49FA5", Dark: "#777777"}),
+				Foreground(colorTextSubtle),
 			Date: lipgloss.NewStyle().
-				Foreground(lipgloss.AdaptiveColor{Light: "#A49FA5", Dark: "#777777"}),
+				Foreground(colorTextSubtle),
 		},
 		FilterMatch: lipgloss.NewStyle().Underline(true),
 		StatusMessage: lipgloss.NewStyle().
-			Foreground(lipgloss.AdaptiveColor{Light: "#04B575", Dark: "#04B575"}),
+			Foreground(colorStatusSuccess),
 	}
 }
 

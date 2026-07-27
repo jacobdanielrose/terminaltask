@@ -1,8 +1,9 @@
 package app
 
 import (
-	tea "github.com/charmbracelet/bubbletea"
-	task "github.com/jacobdanielrose/terminaltask/internal/task"
+	"github.com/charmbracelet/bubbletea"
+	"github.com/google/uuid"
+	"github.com/jacobdanielrose/terminaltask/internal/task"
 )
 
 // saveTasksCmd returns a command that persists the given tasks
@@ -24,5 +25,16 @@ func (m Model) loadTasksCmd() tea.Cmd {
 			return TasksLoadErrorMsg{Err: err}
 		}
 		return TasksLoadedMsg{Tasks: tasks}
+	}
+}
+
+// deleteTaskCmd returns a command that deletes the task with the given ID
+// and returns either a TaskDeletedMsg or TaskDeleteErrorMsg.
+func (m Model) deleteTaskCmd(id uuid.UUID, title string) tea.Cmd {
+	return func() tea.Msg {
+		if err := m.service.DeleteByID(id); err != nil {
+			return TaskDeleteErrorMsg{Err: err}
+		}
+		return TaskDeletedMsg{Title: title}
 	}
 }

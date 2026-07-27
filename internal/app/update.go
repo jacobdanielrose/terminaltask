@@ -1,12 +1,6 @@
-// Package app contains the primary Bubble Tea application update loop for
-// terminaltask. It defines how the root model initializes, responds to
-// incoming messages, and coordinates state transitions between the list
-// and edit views.
 package app
 
 import (
-	"fmt"
-
 	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
@@ -15,39 +9,6 @@ import (
 	"github.com/jacobdanielrose/terminaltask/internal/task/editmenu"
 )
 
-// Extract magic strings to constants.
-const (
-	// Generic error text for failed saves.
-	statusMsgSaveError   = "Error saving!"
-	statusMsgDeleteError = "Error deleting task!"
-
-	// Success status templates.
-	statusMsgEditedTask    = "Edited: \"%s\""
-	statusMsgDeletedTask   = "Deleted: \"%s\""
-	statusMsgCompletedTask = "Completed: \"%s\""
-	statusMsgCreatedTask   = "Created new task: \"%s\""
-)
-
-// Init implements tea.Model and, in this application, triggers loading
-// tasks from the backing service.
-func (m Model) Init() tea.Cmd {
-	return m.loadTasksCmd()
-}
-
-// renderSuccessStatus formats a success status message using the
-// application-wide success style. It is used when operations like
-// saving or editing tasks complete successfully.
-func (m Model) renderSuccessStatus(msg string) string {
-	return m.styles.Status.SuccessStyle.Render(msg)
-}
-
-// renderErrorStatus formats an error status message using the
-// application-wide error style. It is used when persistence or other
-// operations fail and a message should be shown in the status bar.
-func (m Model) renderErrorStatus(msg string) string {
-	return m.styles.Status.ErrorStyle.Render(msg)
-}
-
 // Update implements the Bubble Tea Update method for the root
 // application model. It delegates high-level messages first, then
 // routes to the appropriate state-specific update function.
@@ -55,7 +16,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// Global key handling (applies in all states).
 	if keyMsg, ok := msg.(tea.KeyMsg); ok {
 		if key.Matches(keyMsg, m.keymap.Quit) {
-			// Ctrl+C: always quit the app, no matter where we are.
 			return m, tea.Quit
 		}
 	}
@@ -88,8 +48,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.list.SetItems(tasksToItems(msg.Tasks))
 		return m, nil
 
+	case TasksLoadErrorMsg:
+		log.Error("Error loading tasks", "err", msg.Err, "store", m.service.Name())
+		return m, nil
+
 	case task.DeleteMsg:
 		return m.deleteTask()
+
+	case TaskDeletedMsg:
+		return m.taskDeleted(msg)
+
+	case TaskDeleteErrorMsg:
+		return m.taskDeleteError(msg)
 	}
 
 	// Fallback to state-specific handling.
@@ -123,123 +93,14 @@ func (m Model) enterEditMenu() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m Model) toggleDone() (tea.Model, tea.Cmd) {
-	item := m.list.SelectedItem()
-	if item == nil {
-		return m, nil
-	}
-
-	taskItem := item.(task.Task)
-	index := m.list.Index()
-	taskItem.Done = !taskItem.Done
-	m.list.SetItem(index, taskItem)
-
-	tasks := itemsToTasks(m.list.Items())
-
-	var statusText string
-	if taskItem.Done {
-		statusText = fmt.Sprintf(statusMsgCompletedTask, taskItem.Title())
-	} else {
-		statusText = fmt.Sprintf(statusMsgEditedTask, taskItem.Title())
-	}
-
-	return m, m.saveTasksCmd(tasks, statusText)
-}
-
-func (m Model) taskSaveError(msg TasksSaveErrorMsg) (tea.Model, tea.Cmd) {
-	cmd := m.list.NewStatusMessage(
-		m.renderErrorStatus(statusMsgSaveError),
-	)
-	log.Error("Error saving tasks", "err", msg.Err, "store", m.service.Name())
-	return m, cmd
-}
-
-func (m Model) taskSaved(msg TasksSavedMsg) (tea.Model, tea.Cmd) {
-	cmd := m.list.NewStatusMessage(
-		m.renderSuccessStatus(msg.msg),
-	)
-	return m, cmd
-}
-
-func (m Model) deleteTask() (tea.Model, tea.Cmd) {
-	index := m.list.Index()
-	taskItem, ok := m.list.SelectedItem().(task.Task)
-	if !ok {
-		return m, nil
-	}
-
-	if err := m.service.DeleteByID(taskItem.GetID()); err != nil {
-		cmd := m.list.NewStatusMessage(
-			m.renderErrorStatus(statusMsgDeleteError),
-		)
-		log.Error("Error deleting task", "err", err, "store", m.service.Name())
-		return m, cmd
-	}
-
-	m.list.RemoveItem(index)
-	cmd := m.list.NewStatusMessage(
-		m.renderSuccessStatus(fmt.Sprintf(statusMsgDeletedTask, taskItem.Title())),
-	)
-	return m, cmd
-}
-
-// saveTask handles an editmenu.SaveTaskMsg by either updating an
-// existing task in the list or inserting a new one. It then switches
-// back to the list state and returns a command that persists the
-// updated tasks and shows an appropriate status message.
-func (m Model) saveTask(msg editmenu.SaveTaskMsg) (Model, tea.Cmd) {
-	t := task.NewWithOptions(
-		msg.Title,
-		msg.Desc,
-		msg.Date,
-		msg.Done,
-	)
-
-	index := -1
-	var statusText string
-
-	if len(m.list.Items()) != 0 && !msg.IsNew {
-		// Existing task, preserve ID.
-		t.SetID(msg.TaskID)
-
-		index = m.list.Index()
-		m.list.SetItem(index, t)
-		statusText = fmt.Sprintf(statusMsgEditedTask, t.Title())
-	} else {
-		// New task: use the ID generated by NewWithOptions.
-		m.list.InsertItem(index, t)
-		statusText = fmt.Sprintf(statusMsgCreatedTask, t.Title())
-	}
-
-	m.state = stateList
-	tasks := itemsToTasks(m.list.Items())
-
-	if err := m.service.SaveTasks(tasks); err != nil {
-		cmd := m.list.NewStatusMessage(
-			m.renderErrorStatus(statusMsgSaveError),
-		)
-		log.Error("Error saving tasks", "err", err, "store", m.service.Name())
-		return m, cmd
-	}
-
-	cmd := m.list.NewStatusMessage(
-		m.renderSuccessStatus(statusText),
-	)
-	return m, cmd
-}
-
 // stateListUpdate handles messages that should be processed while the
-// application is in the list state. It is responsible for responding
-// to list-specific keybindings (such as creating a new task) and for
-// delegating messages down to the list sub-model.
+// application is in the list state.
 func (m Model) stateListUpdate(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
-		// Disable other keys if actively filtering.
 		if m.list.FilterState() == list.Filtering {
 			break
 		}
-		// New item: open the edit menu with an empty task.
 		if key.Matches(msg, m.keymap.NewItem) {
 			newTask := task.New()
 			w, h := m.editmenu.Width(), m.editmenu.Height()
@@ -254,8 +115,7 @@ func (m Model) stateListUpdate(msg tea.Msg) (Model, tea.Cmd) {
 }
 
 // stateEditUpdate handles messages that should be processed while the
-// application is in the edit state. It delegates the message to the
-// edit menu sub-model and returns the updated root model and command.
+// application is in the edit state.
 func (m Model) stateEditUpdate(msg tea.Msg) (Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.editmenu, cmd = m.editmenu.Update(msg)
