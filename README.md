@@ -65,6 +65,9 @@ Download the appropriate archive for your OS, extract it, and run the binary fro
   - Press `n` to create a new task.
   - Press `e` to edit the currently selected task.
   - Press `space` to toggle a task as completed.
+  - Press `t` to toggle showing only unfinished tasks (or all tasks)
+  - Press `o` to set the filter to search by title
+  - Press `p` to set the filter to search by description
   - Press `esc` to exit edit mode.
   - Press `ctrl+c` at any time to quit.
 
@@ -109,8 +112,8 @@ Continuous integration runs the test suite and updates coverage on every push an
 This project is actively developed. Some planned enhancements include:
 
 - [ ] Expanding test coverage across core packages (`internal/task`, `internal/store`, `internal/app`).
-- [ ] Filtering out completed tasks.
-- [ ] Filtering by description.
+- ~~[x] Filtering out completed tasks.~~
+- ~~[x] Filtering by description.~~
 - [ ] Synchronizing with an external CalDAV server.
 
 
