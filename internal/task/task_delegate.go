@@ -139,22 +139,10 @@ func (t TaskDelegate) Render(w io.Writer, m list.Model, index int, item list.Ite
 		descStyle = s.Dimmed.Desc
 		dateStyle = s.Dimmed.Date
 	} else if isSelected && m.FilterState() != list.Filtering {
-		if isFiltered {
-			// Highlight matches
-			unmatched := s.Selected.Title.Inline(true)
-			matched := unmatched.Inherit(s.FilterMatch)
-			title = lipgloss.StyleRunes(title, matchedRunes, matched, unmatched)
-		}
 		titleStyle = s.Selected.Title
 		descStyle = s.Selected.Desc
 		dateStyle = s.Selected.Date
 	} else {
-		if isFiltered {
-			// Highlight matches
-			unmatched := s.Normal.Title.Inline(true)
-			matched := unmatched.Inherit(s.FilterMatch)
-			title = lipgloss.StyleRunes(title, matchedRunes, matched, unmatched)
-		}
 		titleStyle = s.Normal.Title
 		descStyle = s.Normal.Desc
 		dateStyle = s.Normal.Date
@@ -162,13 +150,37 @@ func (t TaskDelegate) Render(w io.Writer, m list.Model, index int, item list.Ite
 
 	// Mark Done
 	if done {
-		titleStyle = titleStyle.Inherit(titleStyle).Strikethrough(true)
-		descStyle = descStyle.Inherit(descStyle).Strikethrough(true)
-		dateStyle = dateStyle.Inherit(dateStyle).Strikethrough(true)
+		titleStyle = titleStyle.Strikethrough(true)
+		descStyle = descStyle.Strikethrough(true)
+		dateStyle = dateStyle.Strikethrough(true)
 	} else {
-		titleStyle = titleStyle.Inherit(titleStyle).Strikethrough(false)
-		descStyle = descStyle.Inherit(descStyle).Strikethrough(false)
-		dateStyle = dateStyle.Inherit(dateStyle).Strikethrough(false)
+		titleStyle = titleStyle.Strikethrough(false)
+		descStyle = descStyle.Strikethrough(false)
+		dateStyle = dateStyle.Strikethrough(false)
+	}
+
+	// Apply filter match highlighting after strikethrough, so the inline
+	// ANSI resets from StyleRunes don't break the strikethrough.
+	if isFiltered && !done && matchedRunes != nil {
+		// Determine which field to highlight based on the active filter field.
+		highlightTarget := &title
+		styleTarget := s.Normal.Title
+		styleSelected := s.Selected.Title
+		if ActiveFilterField == FilterByDescription {
+			highlightTarget = &desc
+			styleTarget = s.Normal.Desc
+			styleSelected = s.Selected.Desc
+		}
+
+		if isSelected && m.FilterState() != list.Filtering {
+			unmatched := styleSelected.Inline(true)
+			matched := unmatched.Inherit(s.FilterMatch)
+			*highlightTarget = lipgloss.StyleRunes(*highlightTarget, matchedRunes, matched, unmatched)
+		} else if !isSelected || m.FilterState() == list.Filtering {
+			unmatched := styleTarget.Inline(true)
+			matched := unmatched.Inherit(s.FilterMatch)
+			*highlightTarget = lipgloss.StyleRunes(*highlightTarget, matchedRunes, matched, unmatched)
+		}
 	}
 
 	n, err := fmt.Fprintf(

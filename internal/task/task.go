@@ -189,8 +189,28 @@ type Task struct {
 	Done     bool      `json:"Done"`
 }
 
+type FilterField int
+
+const (
+	FilterByTitle FilterField = iota
+	FilterByDescription
+)
+
+// ActiveFilterField controls which field the list's built-in text filter
+// searches against. Defaults to FilterByTitle.
+var ActiveFilterField FilterField = FilterByTitle
+
 // FilterValue implements list.Item and is used by the list filter.
-func (t Task) FilterValue() string { return t.TitleStr }
+func (t Task) FilterValue() string {
+	switch ActiveFilterField {
+	case FilterByTitle:
+		return t.TitleStr
+	case FilterByDescription:
+		return t.DescStr
+	default:
+		return t.TitleStr
+	}
+}
 
 // Title returns the task title.
 func (t Task) Title() string { return t.TitleStr }
