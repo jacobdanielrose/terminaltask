@@ -6,6 +6,7 @@ package app
 import (
 	"time"
 
+	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/jacobdanielrose/terminaltask/internal/config"
@@ -47,6 +48,13 @@ type Model struct {
 
 	// service abstracts persistence and higher-level task operations.
 	service taskservice.Service
+
+	// allTasks is the full task list (source of truth for saves).
+	// The list.Items() may show a filtered subset.
+	allTasks []task.Task
+
+	// hideCompleted controls whether completed tasks are hidden.
+	hideCompleted bool
 }
 
 // NewModel constructs a new application model wired with the provided
@@ -62,7 +70,7 @@ func NewModel(cfg config.Config, service taskservice.Service) tea.Model {
 
 	listModel = configureListModel(listModel, appStyles.List)
 
-	return Model{
+	m := Model{
 		list:     listModel,
 		editmenu: editmenuModel,
 		state:    stateList,
@@ -70,6 +78,18 @@ func NewModel(cfg config.Config, service taskservice.Service) tea.Model {
 		styles:   appStyles,
 		service:  service,
 	}
+
+	// Wire custom key bindings into the list's full help view.
+	m.list.AdditionalFullHelpKeys = func() []key.Binding {
+		return []key.Binding{
+			m.keymap.NewItem,
+			m.keymap.HideCompleted,
+			m.keymap.FilterByTitle,
+			m.keymap.FilterByDesc,
+		}
+	}
+
+	return m
 }
 
 // configureListModel applies application-specific configuration and
@@ -80,6 +100,7 @@ func configureListModel(listModel list.Model, styles ListStyles) list.Model {
 	listModel.SetShowStatusBar(true)
 	listModel.SetStatusBarItemName("task", "tasks")
 	listModel.StatusMessageLifetime = 1 * time.Second
+	listModel.FilterInput.Prompt = "Filter (title): "
 	return listModel
 }
 
@@ -118,4 +139,23 @@ func itemsToTasks(items []list.Item) []task.Task {
 		tasks[i] = itemToTask(item)
 	}
 	return tasks
+}
+
+// applyFilter rebuilds the list's master items from allTasks, filtering out
+// completed tasks when hideCompleted is true.
+func (m Model) applyFilter() (Model, tea.Cmd) {
+	if m.hideCompleted {
+		filtered := make([]task.Task, 0, len(m.allTasks))
+		for _, t := range m.allTasks {
+			if !t.Done {
+				filtered = append(filtered, t)
+			}
+		}
+		m.list.SetStatusBarItemName("task (uncompleted)", "tasks (uncompleted)")
+		cmd := m.list.SetItems(tasksToItems(filtered))
+		return m, cmd
+	}
+	m.list.SetStatusBarItemName("task", "tasks")
+	cmd := m.list.SetItems(tasksToItems(m.allTasks))
+	return m, cmd
 }

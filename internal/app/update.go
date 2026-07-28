@@ -45,8 +45,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.taskSaveError(msg)
 
 	case TasksLoadedMsg:
-		m.list.SetItems(tasksToItems(msg.Tasks))
-		return m, nil
+		m.allTasks = msg.Tasks
+		return m.applyFilter()
 
 	case TasksLoadErrorMsg:
 		log.Error("Error loading tasks", "err", msg.Err, "store", m.service.Name())
@@ -106,6 +106,28 @@ func (m Model) stateListUpdate(msg tea.Msg) (Model, tea.Cmd) {
 			w, h := m.editmenu.Width(), m.editmenu.Height()
 			m.editmenu = editmenu.NewWithSize(w, h, newTask)
 			m.state = stateEdit
+		}
+		if key.Matches(msg, m.keymap.HideCompleted) {
+			m.hideCompleted = !m.hideCompleted
+			return m.applyFilter()
+		}
+		if key.Matches(msg, m.keymap.FilterByTitle) {
+			task.ActiveFilterField = task.FilterByTitle
+			m.list.FilterInput.Prompt = "Filter (title): "
+			if text := m.list.FilterInput.Value(); text != "" {
+				m.list.SetFilterText(text)
+			}
+			cmd := m.list.NewStatusMessage("Filter set to title")
+			return m, cmd
+		}
+		if key.Matches(msg, m.keymap.FilterByDesc) {
+			task.ActiveFilterField = task.FilterByDescription
+			m.list.FilterInput.Prompt = "Filter (desc): "
+			if text := m.list.FilterInput.Value(); text != "" {
+				m.list.SetFilterText(text)
+			}
+			cmd := m.list.NewStatusMessage("Filter set to description")
+			return m, cmd
 		}
 	}
 

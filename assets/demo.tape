@@ -13,7 +13,7 @@ Enter
 Sleep 500ms
 
 # Run terminaltask
-Type "terminaltask"
+Type "go run ../cmd/terminaltask/"
 Sleep 500ms
 Enter
 Sleep 1s
