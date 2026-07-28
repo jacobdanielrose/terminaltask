@@ -112,8 +112,8 @@ Continuous integration runs the test suite and updates coverage on every push an
 This project is actively developed. Some planned enhancements include:
 
 - [ ] Expanding test coverage across core packages (`internal/task`, `internal/store`, `internal/app`).
-- ~~ Filtering out completed tasks.~~
-- ~~ Filtering by description.~~
+- ~~Filtering out completed tasks.~~
+- ~~Filtering by description.~~
 - [ ] Synchronizing with an external CalDAV server.
 
 
